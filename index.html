@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RPG creator</title>
+<link rel="icon" type="image/png" id="ic">
+<link rel="apple-touch-icon" id="ai">
+<meta name="claude:search" content="RPG creator é um mestre de RPG com IA. Você pede um RPG baseado em qualquer obra (anime, filme, jogo), a IA explica a história e conduz a aventura, e cada mensagem rola um dado de 20 lados com animação que decide se você erra, acerta por pouco, acerta normal ou acerta muito bem. Tem histórico de conversas com renomear e excluir. Visual escuro, parecido com um app de chat.">
+<style>
+:root{--bg:#101010;--panel:#181818;--line:#2a2a2a;--tx:#f2f2f2;--mut:#9a9a9a;--me:#fff;--meT:#000;--ai:#1e1e1e;--bad:#ff4d4d;--meh:#ffb020;--ok:#4da3ff;--great:#3ddc84;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#101010}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+header img{width:36px;height:36px;border-radius:9px}
+header h1{font-size:17px;margin:0;flex:1}
+header small{display:block;color:var(--mut);font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel)}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:10px 14px;border-radius:16px;word-wrap:break-word;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--me);color:var(--meT);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--ai);border:1px solid var(--line);border-bottom-left-radius:4px}
+.tag{align-self:flex-end;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;border:1px solid;margin-top:-6px}
+.empty{margin:auto;text-align:center;color:var(--mut);padding:20px}
+.empty img{width:96px;height:96px;border-radius:22px;margin-bottom:10px}
+.empty b{color:var(--tx);display:block;font-size:20px;margin-bottom:6px}
+.chip{display:inline-block;margin:6px 4px 0;padding:8px 12px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--tx);font-size:14px}
+form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+textarea{flex:1;resize:none;max-height:120px;background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font:inherit;outline:none}
+#send{background:#fff;color:#000;border-radius:14px;padding:0 16px;font-weight:600}
+#send:disabled{opacity:.4}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none}
+.scrim.on{display:block}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(86vw,360px);background:var(--panel);border-left:1px solid var(--line);z-index:30;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#drawer.on{transform:none}
+#drawer h2{margin:0;font-size:16px;padding:14px}
+#list{flex:1;overflow-y:auto;padding:0 10px}
+.it{padding:12px;border-radius:12px;margin-bottom:6px;border:1px solid var(--line);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.it.cur{border-color:#fff}
+.it small{color:var(--mut);display:block}
+#new{margin:10px;padding:12px;border-radius:12px;background:#fff;color:#000;font-weight:600}
+.hint{color:var(--mut);font-size:12px;padding:0 14px 8px}
+#menu{position:fixed;z-index:50;background:#222;border:1px solid #3a3a3a;border-radius:12px;padding:4px;display:none;min-width:150px}
+#menu button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:8px}
+#menu button.del{color:var(--bad)}
+.modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(0,0,0,.7);padding:20px}
+.modal.on{display:grid}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(100%,340px)}
+.box input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;margin:10px 0}
+.row{display:flex;gap:8px;justify-content:flex-end}
+.row button{padding:10px 16px;border-radius:10px;border:1px solid var(--line)}
+.row .pri{background:#fff;color:#000;font-weight:600}
+.row .dng{background:var(--bad);color:#000;font-weight:600;border-color:var(--bad)}
+#dice{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(0,0,0,.78);text-align:center}
+#dice.on{display:grid}
+.d20{width:150px;height:150px;position:relative;margin:0 auto;animation:spin .7s linear infinite}
+.d20.stop{animation:land .5s ease-out forwards}
+.d20 svg{width:100%;height:100%;filter:drop-shadow(0 0 14px rgba(255,255,255,.25))}
+.num{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;font-weight:800;color:#fff;text-shadow:0 2px 6px #000}
+.d20.stop .num{animation:counter .5s forwards}
+@keyframes spin{0%{transform:rotate(0) scale(1) translateY(0)}50%{transform:rotate(540deg) scale(1.2) translateY(-24px)}100%{transform:rotate(1080deg) scale(1) translateY(0)}}
+@keyframes land{0%{transform:rotate(-40deg) scale(1.3)}60%{transform:rotate(8deg) scale(.95)}100%{transform:rotate(0) scale(1)}}
+@keyframes counter{0%{transform:rotate(40deg)}100%{transform:rotate(0)}}
+#res{margin-top:18px;font-size:20px;font-weight:700;min-height:30px;opacity:0;transition:opacity .3s}
+#res.on{opacity:1}
+.typing{color:var(--mut);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+<img src="icon.png" alt="">
+<h1>RPG creator<small id="sub">Nova conversa</small></h1>
+<button class="ib" id="hb" aria-label="Histórico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</header>
+<div id="chat"></div>
+<form id="f"><textarea id="t" rows="1" placeholder="Escreva sua ação ou peça um RPG…"></textarea><button id="send" type="submit">Enviar</button></form>
+
+<div class="scrim" id="sc"></div>
+<aside id="drawer"><h2>Histórico de RPGs</h2><div class="hint">Segure uma conversa para renomear ou excluir.</div><div id="list"></div><button id="new">+ Novo RPG</button><button id="keyb" style="margin:0 10px 12px;padding:10px;border:1px solid var(--line);border-radius:12px;color:var(--mut)">Chave da API</button></aside>
+<div id="menu"><button id="mr">Renomear</button><button id="md" class="del">Excluir</button></div>
+<div class="modal" id="mren"><div class="box"><b>Renomear conversa</b><input id="rin" maxlength="60"><div class="row"><button id="rc">Cancelar</button><button class="pri" id="rs">Salvar</button></div></div></div>
+<div class="modal" id="mdel"><div class="box"><b>Excluir conversa?</b><p style="color:var(--mut);margin:8px 0 14px" id="dn"></p><div class="row"><button id="dc">Cancelar</button><button class="dng" id="ds">Excluir</button></div></div></div>
+<div class="modal" id="mkey"><div class="box"><b>Chave da API</b><p style="color:var(--mut);font-size:14px;margin:8px 0 0">Cole sua chave da Anthropic (console.anthropic.com). Ela fica salva só neste aparelho.</p><input id="kin" type="password" placeholder="sk-ant-…"><div class="row"><button id="kc">Cancelar</button><button class="pri" id="ks">Salvar</button></div></div></div>
+<div id="dice"><div><div class="d20" id="d20"><svg viewBox="0 0 100 100"><polygon points="50,3 93,27 93,73 50,97 7,73 7,27" fill="#1c1c1c" stroke="#fff" stroke-width="3" id="poly"/><polygon points="50,3 93,73 7,73" fill="none" stroke="#fff" stroke-width="1.5" opacity=".5"/><polygon points="50,97 7,27 93,27" fill="none" stroke="#fff" stroke-width="1.5" opacity=".3"/></svg><div class="num" id="num">20</div></div><div id="res"></div></div></div>
+
+<script>
+const LOGO="icon.png";
+const $=id=>document.getElementById(id);
+$("ic").href=LOGO;$("ai").href=LOGO;
+let convs=[],cur=null,busy=false,sample=null,menuId=null;
+try{convs=JSON.parse(localStorage.getItem("rpgc")||"[]")}catch(e){convs=[]}
+const save=()=>{try{localStorage.setItem("rpgc",JSON.stringify(convs))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^#+\s*(.+)$/gm,"<b>$1</b>");
+const tier=n=>n<=5?{t:"Erro",c:"var(--bad)",d:"Você erra"}:n<=10?{t:"Acerto por pouco",c:"var(--meh)",d:"Acerta por pouco"}:n<=15?{t:"Acerto normal",c:"var(--ok)",d:"Acerta normal"}:{t:"Acerto excelente",c:"var(--great)",d:"Acerta de maneira boa"};
+const get=()=>convs.find(c=>c.id===cur);
+
+const KEY=()=>localStorage.getItem("rpgk")||"";
+async function ask(p){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":KEY(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1000,messages:[{role:"user",content:p}]})});const j=await r.json();if(!r.ok)throw{code:(j.error&&j.error.message)||r.status};return j.content.map(i=>i.text||"").join("")}
+function openKey(){$("kin").value=KEY();$("mkey").classList.add("on")}
+
+function newConv(){const c={id:uid(),title:"Nova conversa",msgs:[],t:Date.now()};convs.unshift(c);cur=c.id;save();render();closeDrawer()}
+function render(){
+ const c=get();$("sub").textContent=c?c.title:"Nova conversa";
+ const ch=$("chat");ch.innerHTML="";
+ if(!c||!c.msgs.length){ch.innerHTML='<div class="empty"><img src="'+LOGO+'" alt=""><b>RPG creator</b>Peça um RPG de qualquer obra e a IA vira seu mestre. Cada ação rola um d20.</div>';
+  return}
+ c.msgs.forEach(m=>addMsg(m));ch.scrollTop=ch.scrollHeight}
+function addMsg(m){
+ const ch=$("chat"),d=document.createElement("div");d.className="m "+(m.r==="u"?"u":"a");
+ if(m.r==="u")d.textContent=m.x;else d.innerHTML=md(m.x);ch.appendChild(d);
+ if(m.roll){const k=tier(m.roll),g=document.createElement("div");g.className="tag";g.style.color=k.c;g.textContent="🎲 "+m.roll+" · "+k.t;ch.appendChild(g)}
+ return d}
+function renderList(){
+ const l=$("list");l.innerHTML="";
+ if(!convs.length){l.innerHTML='<div class="hint">Nenhuma conversa ainda.</div>';return}
+ convs.forEach(c=>{const e=document.createElement("div");e.className="it"+(c.id===cur?" cur":"");
+  e.innerHTML="<b>"+esc(c.title)+"</b><small>"+c.msgs.length+" mensagens · "+new Date(c.t).toLocaleDateString("pt-BR")+"</small>";
+  let tm=null,lp=false,sx=0,sy=0;
+  const start=(x,y)=>{lp=false;sx=x;sy=y;tm=setTimeout(()=>{lp=true;showMenu(c.id,x,y)},550)};
+  const stop=()=>clearTimeout(tm);
+  e.addEventListener("touchstart",ev=>start(ev.touches[0].clientX,ev.touches[0].clientY),{passive:true});
+  e.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(Math.abs(t.clientX-sx)+Math.abs(t.clientY-sy)>10)stop()},{passive:true});
+  e.addEventListener("touchend",stop);
+  e.addEventListener("mousedown",ev=>start(ev.clientX,ev.clientY));e.addEventListener("mouseup",stop);e.addEventListener("mouseleave",stop);
+  e.addEventListener("contextmenu",ev=>{ev.preventDefault();stop();showMenu(c.id,ev.clientX,ev.clientY)});
+  e.addEventListener("click",()=>{if(lp){lp=false;return}cur=c.id;render();closeDrawer()});
+  l.appendChild(e)})}
+function showMenu(id,x,y){menuId=id;const m=$("menu");m.style.display="block";m.style.left=Math.max(8,Math.min(x,innerWidth-170))+"px";m.style.top=Math.min(y,innerHeight-110)+"px"}
+function hideMenu(){$("menu").style.display="none"}
+document.addEventListener("click",e=>{if(!e.target.closest("#menu"))setTimeout(hideMenu,0)});
+$("mr").onclick=()=>{const c=convs.find(x=>x.id===menuId);hideMenu();if(!c)return;$("rin").value=c.title;$("mren").classList.add("on");$("rin").focus()};
+$("rc").onclick=()=>$("mren").classList.remove("on");
+$("rs").onclick=()=>{const c=convs.find(x=>x.id===menuId),v=$("rin").value.trim();if(c&&v){c.title=v;save();renderList();render()}$("mren").classList.remove("on")};
+$("md").onclick=()=>{const c=convs.find(x=>x.id===menuId);hideMenu();if(!c)return;$("dn").textContent="“"+c.title+"” será apagada para sempre.";$("mdel").classList.add("on")};
+$("dc").onclick=()=>$("mdel").classList.remove("on");
+$("ds").onclick=()=>{convs=convs.filter(x=>x.id!==menuId);if(cur===menuId)cur=convs[0]?convs[0].id:null;save();$("mdel").classList.remove("on");renderList();render()};
+function openDrawer(){renderList();$("drawer").classList.add("on");$("sc").classList.add("on")}
+function closeDrawer(){$("drawer").classList.remove("on");$("sc").classList.remove("on");hideMenu()}
+$("kc").onclick=()=>$("mkey").classList.remove("on");$("ks").onclick=()=>{try{localStorage.setItem("rpgk",$("kin").value.trim())}catch(e){}$("mkey").classList.remove("on")};$("keyb").onclick=()=>{closeDrawer();openKey()};$("hb").onclick=openDrawer;$("sc").onclick=closeDrawer;$("new").onclick=newConv;
+
+function rollAnim(n){
+ return new Promise(res=>{
+  const o=$("dice"),d=$("d20"),nm=$("num"),r=$("res"),k=tier(n);
+  d.classList.remove("stop");r.classList.remove("on");r.textContent="";o.classList.add("on");
+  const iv=setInterval(()=>nm.textContent=1+Math.floor(Math.random()*20),70);
+  setTimeout(()=>{clearInterval(iv);d.classList.add("stop");nm.textContent=n;$("poly").setAttribute("stroke",k.c.replace("var(--","").replace(")","")==="bad"?"#ff4d4d":k.c.includes("meh")?"#ffb020":k.c.includes("ok")?"#4da3ff":"#3ddc84");r.style.color=k.c;r.textContent=k.t;r.classList.add("on")},1500);
+  setTimeout(()=>{o.classList.remove("on");$("poly").setAttribute("stroke","#fff");res()},2800)})}
+
+const RULES="Você é o Mestre de um RPG de texto em português do Brasil, imersivo e narrativo. Seja conciso (máx. 220 palavras na narração). Use **negrito** só para destaques.";
+function buildPrompt(c,action,roll){
+ const hist=c.msgs.slice(-14).map(m=>(m.r==="u"?"JOGADOR: ":"MESTRE: ")+m.x+(m.roll?" [d20="+m.roll+"]":"")).join("\n");
+ if(!c.started)return RULES+"\n\nO jogador pediu: \""+action+"\".\nIdentifique a obra/tema. Com o que você sabe sobre ela, escreva: 1) **O que é** (resumo curto); 2) **A história** e **a cronologia** dos principais acontecimentos/arcos, em ordem; 3) **Como será o RPG**: papel do jogador, regras (cada ação do jogador rola um d20: 1–5 erro, 6–10 acerto por pouco, 11–15 acerto normal, 16–20 acerto excelente) e em que ponto da cronologia começamos. Termine com a cena inicial e pergunte o que o jogador faz. Se não conhecer a obra, diga isso e peça detalhes.";
+ const k=tier(roll);
+ return RULES+"\n\nHistórico até agora:\n"+hist+"\n\nNova ação do jogador: \""+action+"\"\nResultado do dado d20: "+roll+" → "+k.d.toUpperCase()+".\nNarre as consequências respeitando EXATAMENTE esse resultado (erro = falha clara, com consequência; por pouco = sucesso com custo ou limitação; normal = sucesso; excelente = sucesso brilhante com bônus). Respeite a cronologia da obra. Termine perguntando ou sugerindo o próximo passo.";
+}
+$("f").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;const v=$("t").value.trim();if(!v)return;
+ if(!KEY()){openKey();return}
+ if(!get())newConv();const c=get();busy=true;$("send").disabled=true;$("t").value="";$("t").style.height="";
+ let roll=null;const first=!c.started;
+ if(!first){roll=1+Math.floor(Math.random()*20)}
+ const um={r:"u",x:v};c.msgs.push(um);if(c.title==="Nova conversa")c.title=v.slice(0,40);
+ if(!first)um.roll=roll;
+ save();render();
+ if(!first)await rollAnim(roll);
+ const bub=addMsg({r:"a",x:"…"});bub.classList.add("typing");$("chat").scrollTop=1e9;
+ try{
+  const out={text:await ask(buildPrompt(c,v,roll))};bub.classList.remove("typing");
+  c.msgs.push({r:"a",x:out.text});c.started=true;c.t=Date.now();
+ }catch(err){
+  c.msgs.push({r:"a",x:"O mestre se distraiu e não respondeu ("+(err&&err.code||"erro")+"). Envie de novo."});
+  if(!first)c.msgs.splice(c.msgs.length-2,1,{r:"u",x:v,roll});
+ }
+ busy=false;$("send").disabled=false;save();render();
+});
+$("t").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(120,e.target.scrollHeight)+"px"});
+render();
+</script>
+</body>
+</html>
